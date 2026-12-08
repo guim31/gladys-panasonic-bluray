@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Added
 
 - Panasonic Blu-ray players (DMP-BDT, DMP-BBT, DP-UB…) on the local network,
@@ -25,3 +27,6 @@ the notes of the version's GitHub Release.
   eject and power buttons.
 - "Test the players" action, texts and documentation in English, French, German
   and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-panasonic-bluray/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-panasonic-bluray/releases/tag/v1.0.0
