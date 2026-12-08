@@ -19,7 +19,7 @@ export const SCENE_ACTIONS = {
       throw new ActionFailure(ERRORS.unknown_key);
     }
     hub.logAction(player, `scene send_key ${fields.key}`);
-    await hub.pressKey(player, fields.key);
+    await hub.exclusive(player, () => hub.pressKey(player, fields.key));
   },
 };
 
@@ -34,15 +34,17 @@ export const ACTIONS = {
     const failed = [];
     for (const player of players) {
       const label = `${hub.nameOf(player)} (${player.host})`;
-      try {
-        const status = await player.client.status();
-        answered.push(`${label} — ${MODE_LABELS[hub.language][status.mode]}`);
-        await hub.apply(player, status);
-      } catch (err) {
-        const why = err?.code === 'http' ? ` — HTTP ${err.status}` : '';
-        failed.push(`${label}${why}`);
-        await hub.apply(player, null);
-      }
+      await hub.exclusive(player, async () => {
+        try {
+          const status = await player.client.status();
+          answered.push(`${label} — ${MODE_LABELS[hub.language][status.mode]}`);
+          await hub.apply(player, status);
+        } catch (err) {
+          const why = err?.code === 'http' ? ` — HTTP ${err.status}` : '';
+          failed.push(`${label}${why}`);
+          await hub.apply(player, null);
+        }
+      });
     }
     if (answered.length === 0) {
       throw new ActionFailure(fill(ERRORS.none_answered, { details: failed.join(', ') }));

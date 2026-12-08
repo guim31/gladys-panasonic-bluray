@@ -59,7 +59,7 @@ Actions :
 
 - **Appuyer sur une touche** : envoie une touche de la télécommande Panasonic (allumer, mettre en veille,
   ouvrir/fermer le tiroir, accueil, touches de couleur, audio, sous-titres, Netflix…). L'allumage et la mise en
-  veille utilisent les touches dédiées, jamais la bascule marche/arrêt à l'aveugle.
+  veille utilisent les touches dédiées ; un modèle qui les refuse reçoit la bascule marche/arrêt, seulement si le lecteur vient d'être lu dans l'état opposé.
 
 ## Tableau de bord
 

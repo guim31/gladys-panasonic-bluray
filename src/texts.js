@@ -246,6 +246,12 @@ export const DONE = {
     de: 'Geantwortet haben: {details}. Antworten nicht: {failed}.',
     es: 'Respondieron: {details}. No responden: {failed}.',
   },
+  already: {
+    en: '{name} was already in that state: nothing sent.',
+    fr: '{name} était déjà dans cet état : rien envoyé.',
+    de: '{name} war schon in diesem Zustand: nichts gesendet.',
+    es: '{name} ya estaba en ese estado: no se envió nada.',
+  },
   done: {
     en: 'Sent to {name}.',
     fr: 'Envoyé à {name}.',

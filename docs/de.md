@@ -57,8 +57,8 @@ Auslöser:
 Aktionen:
 
 - **Taste drücken**: sendet eine Taste der Panasonic-Fernbedienung (einschalten, Standby, Lade öffnen/schließen,
-  Startseite, Farbtasten, Audio, Untertitel, Netflix…). Ein- und Ausschalten nutzen die eigenen Tasten, nie den
-  blinden Ein/Aus-Umschalter.
+  Startseite, Farbtasten, Audio, Untertitel, Netflix…). Ein- und Ausschalten nutzen die eigenen Tasten; ein Modell, das sie ablehnt, bekommt den
+  Ein/Aus-Umschalter, nur wenn der Player gerade im gegenteiligen Zustand gelesen wurde.
 
 ## Dashboard
 

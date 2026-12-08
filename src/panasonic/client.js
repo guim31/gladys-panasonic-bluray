@@ -168,6 +168,9 @@ export function parseAnswer(text) {
   return (lines[1] ?? '').split(',').map((field) => field.trim());
 }
 
+/** Refusals in a row before a command is taken as unsupported by the model. */
+export const REFUSALS_TO_LOCK = 3;
+
 const toInt = (value) => (/^-?\d+$/.test(value ?? '') ? Number(value) : null);
 
 export class PanasonicClient {
@@ -184,8 +187,13 @@ export class PanasonicClient {
     this.fetch = fetch;
     this.timeout = timeout;
     // What the model supports, learned from its answers: null until known.
+    // "Unsupported" is only locked in after REFUSALS_TO_LOCK refusals in a row
+    // while the player answers otherwise: one transient error at start-up
+    // must not cost a model its status modes or its duration for good.
     this.supportsReview = null;
     this.supportsGetStatus = null;
+    this.reviewRefusals = 0;
+    this.getStatusRefusals = 0;
   }
 
   async post(path, body) {
@@ -239,25 +247,30 @@ export class PanasonicClient {
         const fields = await this.command('cCMD_REVIEW');
         mode = MODES[fields[3]] ?? 'unknown';
         this.supportsReview = true;
+        this.reviewRefusals = 0;
       } catch (err) {
         // A model without cCMD_REVIEW: the older PST + GET_STATUS reading.
-        // Only locked in once the older reading works (a player on another
-        // subnet answers 404 to everything).
-        if (!(this.supportsReview === null && PanasonicClient.isUnsupported(err))) {
+        if (!PanasonicClient.isUnsupported(err)) {
           throw err;
         }
+        this.reviewRefusals += 1;
       }
     }
 
     let pst = null;
-    if (mode === null) {
+    if (mode === null || mode === 'unknown') {
+      // Also for a REVIEW code nobody documented: PST still tells a playback.
       pst = await this.command('cCMD_PST');
-      this.supportsReview = false;
+      if (mode === null && this.reviewRefusals >= REFUSALS_TO_LOCK) {
+        // The player answers, but never to REVIEW (a player on another subnet
+        // answers 404 to everything, PST included, and never gets here).
+        this.supportsReview = false;
+      }
       if (pst[0] === '1') {
         mode = 'play';
       } else if (pst[0] === '2') {
         mode = 'pause';
-      } else {
+      } else if (mode === null) {
         // PST says "stopped" in standby too: GET_STATUS tells them apart.
         const status = await this.getStatus();
         mode = status && status[0] === '0' ? 'off' : 'stop';
@@ -266,10 +279,11 @@ export class PanasonicClient {
 
     const result = { mode, position: null, duration: null };
     if (LOADED_MODES.has(mode)) {
+      // Position and duration are extras: a failure leaves them unknown.
       pst ??= await this.command('cCMD_PST').catch(() => null);
       const position = toInt(pst?.[1]);
       result.position = position !== null && position >= 0 ? position : null;
-      const duration = toInt((await this.getStatus())?.[4]);
+      const duration = toInt((await this.getStatus().catch(() => null))?.[4]);
       result.duration = duration !== null && duration > 0 ? duration : null;
     }
     return result;
@@ -283,10 +297,14 @@ export class PanasonicClient {
     try {
       const fields = await this.command('cCMD_GET_STATUS');
       this.supportsGetStatus = true;
+      this.getStatusRefusals = 0;
       return fields;
     } catch (err) {
       if (PanasonicClient.isUnsupported(err)) {
-        this.supportsGetStatus = false;
+        this.getStatusRefusals += 1;
+        if (this.getStatusRefusals >= REFUSALS_TO_LOCK) {
+          this.supportsGetStatus = false;
+        }
         return null;
       }
       throw err;
@@ -301,7 +319,12 @@ export class PanasonicClient {
   async sendKey(key) {
     let extra = {};
     if (this.playerKey) {
-      const nonce = (await this.post(NONCE_PATH, 'SID=1234ABCD')).trim();
+      // A 404 here is a model without player key (a BD): not a subnet issue.
+      const nonce = (
+        await this.post(NONCE_PATH, 'SID=1234ABCD').catch((err) => {
+          throw err.code === 'http' ? new PanasonicError('nonce', err.message) : err;
+        })
+      ).trim();
       if (!/^[0-9A-Za-z]{32}$/.test(nonce)) {
         throw new PanasonicError('nonce', 'No valid nonce for the player key');
       }

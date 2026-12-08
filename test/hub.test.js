@@ -263,8 +263,8 @@ test('one missed reading during a movie is not the end of the movie', async (t) 
   assert.equal(gladys.fake.sceneEvents.length, 1);
 });
 
-test('a reading slower than a command does not overwrite its result', async (t) => {
-  const player = new FakePanasonic().play();
+test('readings and commands of a player never interleave', async (t) => {
+  const player = new FakePanasonic();
   const { gladys, app, hub } = await createWorld({ players: [player] });
   t.after(() => app.stop());
   await createAll(gladys);
@@ -281,10 +281,85 @@ test('a reading slower than a command does not overwrite its result', async (t) 
   const reading = hub.refresh(entry);
   await until(() => release, 1000, 'reading in flight');
   entry.client.fetch = fetch;
-  await gladys.fake.sceneAction('send_key', { device: ID, key: 'stop' });
+  const action = gladys.fake.sceneAction('send_key', { device: ID, key: 'play' });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(player.keys, [], 'the command waits for the reading');
   release();
   await reading;
-  assert.equal(gladys.fake.lastState(f('playback_state')), PLAYBACK.IDLE);
+  assert.equal((await action).success, true);
+  // A poll started while the command runs reads after it, never before.
+  await Promise.all([hub.refresh(entry), hub.refresh(entry)]);
+  assert.equal(gladys.fake.lastState(f('playback_state')), PLAYBACK.PLAYING);
+  assert.deepEqual(
+    gladys.fake.sceneEvents.map((event) => event.key ?? event.type),
+    ['playback_started'],
+  );
+});
+
+test('two power commands at once never undo each other with the toggle', async (t) => {
+  const player = new FakePanasonic({ variant: 'legacy' }).play();
+  const { gladys, app } = await created({ players: [player] });
+  t.after(() => app.stop());
+  const off = () => gladys.fake.sceneAction('send_key', { device: ID, key: 'power_off' });
+  const acks = await Promise.all([off(), off()]);
+  assert.deepEqual(
+    acks.map((ack) => ack.success),
+    [true, true],
+  );
+  assert.equal(player.mode, 'off');
+  assert.equal(player.keys.filter((key) => key === 'POWER').length, 1);
+});
+
+test('one refusal of cCMD_REVIEW at start-up does not cost the status modes', async (t) => {
+  const player = new FakePanasonic().play();
+  const { hub, app } = await createWorld({ players: [player] });
+  t.after(() => app.stop());
+  const entry = hub.players.get(1);
+  const fetch = entry.client.fetch;
+  let refuse = true;
+  entry.client.fetch = async (url, options) => {
+    if (refuse && options.body.startsWith('cCMD_REVIEW')) {
+      refuse = false;
+      return new Response('52, "", 1\r\n');
+    }
+    return fetch(url, options);
+  };
+  assert.equal((await entry.client.status()).mode, 'play', 'PST fallback this time');
+  player.press('OP_CL');
+  assert.equal((await entry.client.status()).mode, 'open', 'REVIEW again next time');
+});
+
+test('an undocumented REVIEW code during a playback is still a playback', async (t) => {
+  const player = new FakePanasonic().play();
+  const { gladys, app, hub } = await created({ players: [player] });
+  t.after(() => app.stop());
+  const entry = hub.players.get(1);
+  const fetch = entry.client.fetch;
+  entry.client.fetch = async (url, options) => {
+    const answer = await fetch(url, options);
+    const text = await answer.text();
+    return new Response(text.replace(/^(F,,,)08,/m, '$103,'), { status: answer.status });
+  };
+  await hub.refreshAll();
+  assert.equal(gladys.fake.lastState(f('playback_state')), PLAYBACK.PLAYING);
+  assert.deepEqual(gladys.fake.sceneEvents, []);
+});
+
+test('the music states are sent again after 6 hours (heartbeat)', async (t) => {
+  let now = 0;
+  const player = new FakePanasonic();
+  const { gladys, app, hub } = await createWorld({ players: [player] });
+  t.after(() => app.stop());
+  hub.now = () => now;
+  await createAll(gladys);
+  const count = () =>
+    gladys.fake.states.filter((s) => s.device_feature_external_id === f('playback_state')).length;
+  const before = count();
+  await hub.refreshAll();
+  assert.equal(count(), before, 'unchanged: nothing sent');
+  now = 6 * 60 * 60 * 1000;
+  await hub.refreshAll();
+  assert.equal(count(), before + 1);
 });
 
 test('the reading interval of the configuration drives the timer', async (t) => {

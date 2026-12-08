@@ -58,8 +58,7 @@ Disparadores:
 Acciones:
 
 - **Pulsar una tecla**: envía una tecla del mando Panasonic (encender, poner en espera, abrir/cerrar la bandeja,
-  inicio, teclas de color, audio, subtítulos, Netflix…). Encender y apagar usan las teclas dedicadas, nunca el
-  conmutador de encendido a ciegas.
+  inicio, teclas de color, audio, subtítulos, Netflix…). Encender y apagar usan las teclas dedicadas; un modelo que las rechaza recibe el conmutador de encendido, solo si el reproductor acaba de leerse en el estado opuesto.
 
 ## Panel
 

@@ -54,7 +54,7 @@ Triggers:
 Actions:
 
 - **Press a remote key**: sends a key of the Panasonic remote (turn on, standby, open/close the tray, home, colour
-  keys, audio, subtitles, Netflix…). Turning on and off use the dedicated keys, never the blind power toggle.
+  keys, audio, subtitles, Netflix…). Turning on and off use the dedicated keys; a model that refuses them gets the power toggle, only when the player has just been read in the opposite state.
 
 ## Dashboard
 

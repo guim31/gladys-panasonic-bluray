@@ -285,3 +285,9 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `publishNowPlaying`. La table `test/fixtures/gladys-feature-table.json` a reçu les couples `music/*` de la 5.3
   (copiés de gladys-dune-hd, vérifiés dans `server/utils/constants.js` au tag v5.3.0).
 - `node --test` lance tout `.js` sous `test/` : le faux serveur HTTP vit dans `tools/`.
+- Lectures et commandes d'un même lecteur passent **une à la fois** (`hub.exclusive`) : sans cela, deux mises en
+  veille simultanées sur un modèle sans `POWEROFF` envoyaient deux `POWER` et rallumaient le lecteur, et une lecture
+  lancée pendant une commande publiait un état périmé (faux déclencheurs). Ne jamais appeler `exclusive` depuis du
+  code déjà dans `exclusive` (interblocage).
+- « Non géré » (`cCMD_REVIEW`, `cCMD_GET_STATUS`) n'est retenu qu'après 3 refus de suite ; un code REVIEW inconnu
+  est départagé par PST. Battement : `forgetPublishedStates` toutes les 6 h (les états musique n'en ont pas).

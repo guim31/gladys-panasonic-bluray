@@ -67,6 +67,7 @@ export function registerHandlers(gladys, options = {}) {
   gladys.onDeviceCreated(async (device) => {
     const player = hub.players.get(slotOf(gladys, device?.external_id));
     if (player) {
+      player.fullPublishAt = null;
       await hub.refresh(player);
     }
     gladys.requestWidgetRefresh(WIDGET_KEY);

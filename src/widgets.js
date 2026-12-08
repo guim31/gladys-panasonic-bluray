@@ -7,7 +7,7 @@
 // status list and the buttons. The tray and power buttons can be hidden.
 // -----------------------------------------------------------------------------
 
-import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { MUSIC_PLAYBACK_STATE, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { deviceIds, isLoaded, isOn, modeOf, playbackStateOf } from './devices.js';
 import { WIDGET_KEY } from './hub.js';
 import { ActionFailure, DONE, ERRORS, MODE_LABELS, fill, pick } from './texts.js';
@@ -121,7 +121,7 @@ export function buildContent(hub, { settings = {}, language = 'en' } = {}) {
   const buttons = [];
   if (loaded) {
     buttons.push(
-      playbackStateOf(status) === 1
+      playbackStateOf(status) === MUSIC_PLAYBACK_STATE.PLAYING
         ? button(lang, 'play_pause', 'pause', 'pause')
         : button(lang, 'play_pause', 'play', 'play'),
       button(lang, 'stop', 'square'),
@@ -148,26 +148,34 @@ export const WIDGETS = {
     /** A widget action receives no language: the toast carries all four. */
     async action(hub, actionKey, { settings = {} } = {}) {
       const player = hub.playerOf(settings.device);
-      hub.logAction(player, `widget ${actionKey}`);
-      switch (actionKey) {
-        case 'play_pause': {
-          const playing = playbackStateOf(player.status) === 1;
-          await hub.command(player, playing ? 'pause' : 'play');
-          break;
-        }
-        case 'stop':
-          await hub.command(player, 'stop');
-          break;
-        case 'open_close':
-          await hub.pressKey(player, 'open_close');
-          break;
-        case 'power':
-          await hub.command(player, 'power', isOn(player.status) ? 0 : 1);
-          break;
-        default:
-          throw new ActionFailure(ERRORS.unknown_key);
+      if (!WIDGET_ACTIONS.includes(actionKey)) {
+        throw new ActionFailure(ERRORS.unknown_key);
       }
-      return fill(DONE.done, { name: hub.nameOf(player) });
+      hub.logAction(player, `widget ${actionKey}`);
+      return hub.exclusive(player, async () => {
+        switch (actionKey) {
+          case 'play_pause': {
+            const playing = playbackStateOf(player.status) === MUSIC_PLAYBACK_STATE.PLAYING;
+            await hub.command(player, playing ? 'pause' : 'play');
+            break;
+          }
+          case 'stop':
+            await hub.command(player, 'stop');
+            break;
+          case 'open_close':
+            await hub.pressKey(player, 'open_close');
+            break;
+          default: {
+            // The button shows what the cached state offers; the player may
+            // already be there (another remote): say so rather than "sent".
+            const sent = await hub.power(player, !isOn(player.status));
+            if (!sent) {
+              return fill(DONE.already, { name: hub.nameOf(player) });
+            }
+          }
+        }
+        return fill(DONE.done, { name: hub.nameOf(player) });
+      });
     },
   },
 };

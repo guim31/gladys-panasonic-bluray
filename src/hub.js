@@ -5,7 +5,12 @@
 //
 // Only changes leave the container: publishNowPlaying diffs the playback
 // snapshot (the position is a sample the dashboard extrapolates),
-// publishChangedStates the power switch and the status text.
+// publishChangedStates the power switch and the status text; everything is
+// sent again every 6 hours (heartbeat) and when the device is created.
+//
+// Readings and commands of one player run one at a time (exclusive): a
+// reading never interleaves with a command, and two power commands never
+// both decide from the same state (the POWER toggle would undo the first).
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
@@ -48,10 +53,12 @@ export class Hub {
    * @param {Object} [options]
    * @param {Function} [options.fetch] fetch implementation (tests).
    * @param {Object} [options.timings] DEFAULT_TIMINGS overrides (tests).
+   * @param {Function} [options.now] Clock, in ms (tests).
    */
-  constructor(gladys, { fetch = globalThis.fetch, timings = {} } = {}) {
+  constructor(gladys, { fetch = globalThis.fetch, timings = {}, now = () => Date.now() } = {}) {
     this.gladys = gladys;
     this.fetch = fetch;
+    this.now = now;
     this.timings = { ...DEFAULT_TIMINGS, ...timings };
     // A test that sets the interval keeps it whatever the configuration says.
     this.fixedInterval = timings.pollInterval !== undefined;
@@ -89,8 +96,9 @@ export class Hub {
               reachable: null,
               lastError: null,
               busy: null,
+              queue: Promise.resolve(),
               misses: 0,
-              generation: 0,
+              fullPublishAt: null,
             },
       );
     }
@@ -150,6 +158,19 @@ export class Hub {
     return new ActionFailure(fill(ERRORS[code], values));
   }
 
+  /**
+   * Runs `fn` once the previous reading or command of the player is over.
+   *
+   * @param {Object} player The player.
+   * @param {Function} fn `() => Promise`.
+   * @returns {Promise} What `fn` resolves.
+   */
+  exclusive(player, fn) {
+    const result = player.queue.then(fn);
+    player.queue = result.catch(() => {});
+    return result;
+  }
+
   // --- Reading ---------------------------------------------------------------------
 
   /** Reads one player and publishes what changed. Never throws. */
@@ -157,8 +178,7 @@ export class Hub {
     if (player.busy) {
       return player.busy;
     }
-    player.busy = (async () => {
-      const generation = player.generation;
+    player.busy = this.exclusive(player, async () => {
       let status = null;
       try {
         status = await player.client.status();
@@ -167,10 +187,6 @@ export class Hub {
         player.lastError = err;
         logger.debug(`Status of player ${player.slot}: ${err.message}`);
       }
-      // A command answered meanwhile: its reading is newer than this one.
-      if (generation !== player.generation) {
-        return;
-      }
       if (status === null && player.reachable && player.misses + 1 < MISSES_BEFORE_OFFLINE) {
         // One missed reading (Wi-Fi, a busy player) is not an outage: keep the
         // last status, no event, no log.
@@ -178,7 +194,7 @@ export class Hub {
         return;
       }
       await this.apply(player, status);
-    })().finally(() => {
+    }).finally(() => {
       player.busy = null;
     });
     return player.busy;
@@ -223,6 +239,13 @@ export class Hub {
 
   async publishStates(player) {
     const ids = deviceIds(this.gladys, player.slot);
+    // The music states have no heartbeat of their own: forgetting what was
+    // published sends everything again (also right after the creation).
+    const now = this.now();
+    if (player.fullPublishAt === null || now - player.fullPublishAt >= HEARTBEAT_MS) {
+      this.gladys.forgetPublishedStates(ids.device);
+      player.fullPublishAt = now;
+    }
     try {
       await this.gladys.publishChangedStates(
         otherStates(this.gladys, player.slot, player.status, this.language),
@@ -305,14 +328,13 @@ export class Hub {
   // --- Commands --------------------------------------------------------------------
 
   /**
-   * Runs a command on a player, then reads it and applies its status.
+   * Runs a command on a player, then reads it and applies its status. To be
+   * called within `exclusive`.
    *
    * @param {Object} player The player.
    * @param {Function} run `(client) => Promise`.
    */
   async run(player, run) {
-    // Readings started before this command are stale once it answers.
-    player.generation += 1;
     try {
       await run(player.client);
     } catch (err) {
@@ -346,27 +368,33 @@ export class Hub {
   }
 
   /**
-   * Turns the player on or off with the discrete keys; a model that refuses
-   * them (the older BD ones) gets the POWER toggle, only when its state is
-   * known to be the other one.
+   * Turns the player on or off with the discrete keys. A model that refuses
+   * them gets the POWER toggle, only when a fresh reading says it is still in
+   * the opposite state (never on a guess). Within `exclusive`.
+   *
+   * @returns {Promise<boolean>} false when the player was already in that state.
    */
   async power(player, on) {
     const status = await this.readNow(player);
     if (isOn(status) === on) {
       await this.apply(player, status);
-      return;
+      return false;
     }
     await this.run(player, async (client) => {
       try {
         await client.sendKey(on ? KEYS.power_on : KEYS.power_off);
       } catch (err) {
-        if (!PanasonicClient.isUnsupported(err)) {
+        if (!(err instanceof PanasonicError && err.code === 'refused')) {
           throw err;
+        }
+        if (isOn(await client.status()) === on) {
+          return;
         }
         await client.sendKey(KEYS.power);
       }
     });
     this.followUp(player);
+    return true;
   }
 
   /** Presses a key of KEYS (by the integration's key name). */
@@ -414,6 +442,6 @@ export class Hub {
     const player = this.playerOf(device);
     const key = featureKeyOf(feature.external_id);
     this.logAction(player, `${key} = ${value}`);
-    await this.command(player, key, value);
+    await this.exclusive(player, () => this.command(player, key, value));
   }
 }
