@@ -1,67 +1,80 @@
-# Template de démonstration
+# Panasonic Blu-ray
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Suivez et pilotez vos **lecteurs Blu-ray Panasonic** (DMP-BDT, DMP-BBT, DP-UB…) depuis Gladys, sur votre réseau
+local, par la télécommande réseau qu'utilisent les applications Panasonic : marche, état et position de lecture,
+touches de télécommande, scènes quand un disque démarre ou se termine.
+
+> Développée sans le matériel, d'après les implémentations libres du protocole (Home Assistant, openHAB) : vos
+> retours sont les bienvenus sur le forum Gladys.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Un appareil par lecteur, avec :
+
+- **Marche** : allumé / veille. L'allumage depuis la veille demande le **Démarrage rapide** (voir plus bas).
+- **État** : ce que fait le lecteur (arrêt, tiroir ouvert, lecture, pause, avance rapide, retour rapide, ralenti,
+  veille, éteint).
+- **Lecteur de musique de Gladys 5.3** : lecture (lecture, pause, arrêt), durée et position. La boîte « Musique » du
+  tableau de bord affiche la barre de progression. Le protocole ne donne ni titre ni déplacement dans la lecture.
+- **Touches de télécommande** en boutons : lecture, pause, stop, précédent, suivant, retour rapide, avance rapide,
+  flèches, OK, retour, menu principal, menu contextuel, affichage de l'état, quitter.
+
+Le lecteur est interrogé toutes les 5 secondes (de 2 à 60, dans la configuration) ; seul ce qui change est envoyé à
+Gladys.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
-
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+1. Sur le lecteur, dans le menu **Réglages** (Setup) :
+   - **Système → Démarrage rapide (Quick Start) : Oui**, pour que le lecteur garde le réseau en veille et puisse
+     être allumé depuis Gladys ;
+   - modèles DMP-BDT / DMP-BBT : **Réseau → Réglages réseau → Réglages des appareils distants → Utilisation à
+     distance (Remote Device Operation) : Oui** (enregistrement automatique) ;
+   - modèles DP-UB : **Réseau → Contrôle vocal (Voice Control) : Oui**, sinon le lecteur ne répond pas du tout au
+     réseau.
+2. Relevez son adresse IP dans **Réseau → Réglages réseau → État du réseau** et réservez-la dans votre box (DHCP). Le
+   lecteur ne répond qu'aux appareils de **son sous-réseau**.
+3. Dans Gladys, ouvrez la **Configuration** de l'intégration et saisissez l'adresse de trois lecteurs au plus.
+4. Modèles DP-UB seulement : ils refusent les touches de télécommande sans une **clé du lecteur** (32 caractères
+   hexadécimaux), que Panasonic ne publie pas ; l'état fonctionne sans elle. Si vous l'avez, saisissez-la dans le
+   champ clé du lecteur.
+5. Choisissez l'intervalle de lecture et la **langue des noms** (fonctionnalités, textes), puis enregistrez. Cliquez
+   sur **Tester les lecteurs**.
+6. Dans **Découverte**, ajoutez les lecteurs à Gladys.
 
 ## Actions
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+- **Tester les lecteurs** : demande son état à chaque lecteur configuré et l'affiche, ou indique ceux qui ne
+  répondent pas.
 
 ## Scènes
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Déclencheurs :
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- **Lecture démarrée** : le lecteur se met à lire un disque ou un fichier, depuis l'arrêt, le menu ou la veille.
+  Une pause ou une avance rapide ne termine pas la lecture. Filtre par lecteur. Variable : nom du lecteur.
+- **Lecture terminée** : le lecteur quitte la lecture (fin du disque, arrêt, tiroir ouvert, veille). Même filtre et
+  même variable.
+
+Actions :
+
+- **Appuyer sur une touche** : envoie une touche de la télécommande Panasonic (allumer, mettre en veille,
+  ouvrir/fermer le tiroir, accueil, touches de couleur, audio, sous-titres, Netflix…). L'allumage et la mise en
+  veille utilisent les touches dédiées, jamais la bascule marche/arrêt à l'aveugle.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le widget **Panasonic Blu-ray** affiche l'état du lecteur, la position et la durée, et jusqu'à quatre boutons :
+lecture/pause et stop pendant une lecture, éjection et veille. Les boutons d'éjection et de veille peuvent être
+masqués dans les réglages du widget.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Éteint (ne répond pas)** : le lecteur est en veille sans Démarrage rapide, débranché, ou son adresse a changé.
+  Un lecteur DP-UB sans Contrôle vocal ne répond jamais.
+- **HTTP 404 dans le test** : Gladys n'est pas sur le même sous-réseau que le lecteur (autre VLAN, routeur entre
+  les deux).
+- **« A refusé la commande »** : la touche ne s'applique pas à cet écran, ou le lecteur est un DP-UB sans clé du
+  lecteur. Certaines touches n'existent que sur certains modèles (Netflix, sous-titres).
+- **Pas de durée** : les modèles DP-UB ne donnent que la position ; les anciens modèles ne donnent la durée que des
+  disques Blu-ray.
+- Plus de détails dans les journaux : lancez l'intégration avec `LOG_LEVEL=debug`.

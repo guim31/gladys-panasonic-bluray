@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/hub.test.js              # one file
+node --test --test-name-pattern "UHD"     # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,16 +31,20 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: creates the client, connects
+src/app.js                        every handler, registered before connect() (tests drive it)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/panasonic/client.js           HTTP client of the player protocol (status, keys, player key)
+src/devices.js                    a player → a Gladys device, its status → feature states
+src/hub.js                        the players: internal polling, commands, scene events
+src/scenes.js                     scene actions (manifest `scene_actions`) and `actions`
+src/widgets.js                    dashboard widget `remote` (manifest `widgets`)
+src/texts.js                      every text the container produces, in en/fr/de/es
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, against the SDK's fake Gladys and a fake player
+test/helpers/fakePanasonic.js     fake player (BD, UHD and early variants), also served by tools/
+tools/fake-panasonic-server.js    the fake player as a real HTTP server (Docker check)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +263,25 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Panasonic Blu-ray (télécommande réseau)
+
+- Protocole non documenté par Panasonic, décrit par python-panacotta (GPL-3.0, utilisée par Home Assistant) et le
+  binding openHAB `panasonicbdp` (EPL-2.0) : réimplémenté, rien de copié. `POST /WAN/dvdr/dvdr_ctrl.cgi`, port 80,
+  **User-Agent `MEI-LAN-REMOTE-CALL` obligatoire** (sinon ignoré), corps `cCMD_<CMD>.x=100&cCMD_<CMD>.y=100`.
+  Réponse en lignes CRLF : 1re ligne `00, "", 1` si succès (`52,"…` ou `FE…` sinon), 2e ligne en champs.
+- Lecture : `cCMD_REVIEW` (mode en champ 3 : 00 arrêt, 01 tiroir, 02/05 recherche, 06/86 ralenti, 07 veille, 08
+  lecture, 09 pause), `cCMD_PST` (champ 1 : position en s), `cCMD_GET_STATUS` (champ 4 : durée ; **404 sur les
+  UHD**). Sans `cCMD_REVIEW` (modèles anciens supposés), repli panacotta : PST + GET_STATUS[0] = 0 pour la veille.
+  Le repli n'est retenu qu'une fois PST réussi : un lecteur sur un autre sous-réseau répond **404 à tout**.
+- Touches `cCMD_RC_<KEY>` ; allumage/veille par `POWERON`/`POWEROFF`, la bascule `POWER` seulement si le modèle
+  refuse les discrètes et que l'état opposé est connu. Les **DP-UB refusent les touches sans clé du lecteur** :
+  nonce par `POST /cgi-bin/get_nonce.cgi` (`SID=1234ABCD`, 32 caractères), puis `cAUTH_FORM` = 2 ou 3 premiers
+  caractères de la clé (2 si elle contient « 2 », calcul d'openHAB tel quel) et `cAUTH_VALUE` = SHA-256 hexa
+  majuscule de clé + nonce. Jamais vérifié sur un vrai lecteur.
+- Veille : avec Démarrage rapide, le lecteur répond (mode 07, publié « Veille ») ; sans, plus de réseau (« Éteint »).
+- Appareil identifié par **emplacement** (`panasonic-bluray:1` à `3`) : le protocole ne donne ni série ni modèle.
+- Modèle musique 5.3 : `"music": {}`, `playback_state`, `duration`, `position` (lecture seule : pas de seek) par
+  `publishNowPlaying`. La table `test/fixtures/gladys-feature-table.json` a reçu les couples `music/*` de la 5.3
+  (copiés de gladys-dune-hd, vérifiés dans `server/utils/constants.js` au tag v5.3.0).
+- `node --test` lance tout `.js` sous `test/` : le faux serveur HTTP vit dans `tools/`.
