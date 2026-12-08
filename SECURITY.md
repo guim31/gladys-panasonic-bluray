@@ -30,6 +30,12 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration stores nothing in `/data`. Its only secret is the optional
+player key of a DP-UB model, kept by Gladys in the integration configuration,
+never logged and only sent hashed with a one-time nonce to that player. It only
+sends HTTP requests to the player addresses typed in the configuration, on the
+local network; the protocol itself has no encryption.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the Panasonic players and their firmware.

@@ -1,147 +1,356 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Panasonic Blu-ray",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Panasonic Blu-ray players: power, playback state and position, remote keys and scenes.",
+    "fr": "Lecteurs Blu-ray Panasonic : marche, état et position de lecture, touches et scènes.",
+    "de": "Panasonic-Blu-ray-Player: Ein/Aus, Wiedergabestatus und Position, Tasten und Szenen.",
+    "es": "Reproductores Blu-ray Panasonic: encendido, estado y posición, teclas y escenas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-panasonic-bluray:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-panasonic-bluray/main/cover.png",
+  "categories": ["multimedia"],
+  "transports": ["local"],
+  "music": {},
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Panasonic Blu-ray players",
+        "fr": "Vos lecteurs Blu-ray Panasonic",
+        "de": "Deine Panasonic-Blu-ray-Player",
+        "es": "Sus reproductores Blu-ray Panasonic"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys talks to the players through the network remote of the Panasonic apps. On the player, turn on Quick Start, and Remote Device Operation (DMP-BDT) or Voice Control (DP-UB). The player must be on the same subnet as Gladys. Developed without the hardware: feedback welcome.",
+        "fr": "Gladys pilote les lecteurs par la télécommande réseau des applications Panasonic. Sur le lecteur, activez le Démarrage rapide, et l'Utilisation d'appareil à distance (DMP-BDT) ou le Contrôle vocal (DP-UB). Le lecteur doit être sur le même sous-réseau que Gladys. Développée sans le matériel : vos retours sont les bienvenus.",
+        "de": "Gladys steuert die Player über die Netzwerk-Fernbedienung der Panasonic-Apps. Schalte am Player den Schnellstart ein, dazu die Fernbedienung über Netzwerk (DMP-BDT) oder die Sprachsteuerung (DP-UB). Der Player muss im selben Subnetz wie Gladys sein. Ohne die Hardware entwickelt: Rückmeldungen willkommen.",
+        "es": "Gladys controla los reproductores mediante el mando de red de las aplicaciones Panasonic. En el reproductor, active el Inicio rápido, y el Control remoto de dispositivos (DMP-BDT) o el Control por voz (DP-UB). El reproductor debe estar en la misma subred que Gladys. Desarrollada sin el hardware: sus comentarios son bienvenidos."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-panasonic-bluray/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup of the player",
+            "fr": "Réglages du lecteur",
+            "de": "Einrichtung des Players",
+            "es": "Ajustes del reproductor"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host_1",
+      "type": "string",
+      "label": {
+        "en": "Player 1 address",
+        "fr": "Adresse du lecteur 1",
+        "de": "Adresse von Player 1",
+        "es": "Dirección del reproductor 1"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "e.g. 192.168.1.60",
+        "fr": "ex. 192.168.1.60",
+        "de": "z. B. 192.168.1.60",
+        "es": "p. ej. 192.168.1.60"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "IP address shown in Setup, Network, Network Status. A fixed address (DHCP reservation) is best.",
+        "fr": "Adresse IP affichée dans Réglages, Réseau, État du réseau. Une adresse fixe (réservation DHCP) est préférable.",
+        "de": "IP-Adresse aus Einstellungen, Netzwerk, Netzwerkstatus. Eine feste Adresse (DHCP-Reservierung) ist am besten.",
+        "es": "Dirección IP indicada en Ajustes, Red, Estado de la red. Es preferible una dirección fija (reserva DHCP)."
+      }
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "player_key_1",
+      "type": "secret",
+      "label": {
+        "en": "Player 1 key (UHD models)",
+        "fr": "Clé du lecteur 1 (modèles UHD)",
+        "de": "Schlüssel von Player 1 (UHD-Modelle)",
+        "es": "Clave del reproductor 1 (modelos UHD)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": false,
+      "description": {
+        "en": "Optional. The DP-UB models refuse the keys without it: 32 hexadecimal characters.",
+        "fr": "Facultative. Les modèles DP-UB refusent les touches sans elle : 32 caractères hexadécimaux.",
+        "de": "Optional. Die DP-UB-Modelle lehnen die Tasten ohne ihn ab: 32 Hexadezimalzeichen.",
+        "es": "Opcional. Los modelos DP-UB rechazan las teclas sin ella: 32 caracteres hexadecimales."
+      }
     },
     {
-      "key": "unit",
+      "key": "host_2",
+      "type": "string",
+      "label": {
+        "en": "Player 2 address",
+        "fr": "Adresse du lecteur 2",
+        "de": "Adresse von Player 2",
+        "es": "Dirección del reproductor 2"
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.60",
+        "fr": "ex. 192.168.1.60",
+        "de": "z. B. 192.168.1.60",
+        "es": "p. ej. 192.168.1.60"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "IP address shown in Setup, Network, Network Status. A fixed address (DHCP reservation) is best.",
+        "fr": "Adresse IP affichée dans Réglages, Réseau, État du réseau. Une adresse fixe (réservation DHCP) est préférable.",
+        "de": "IP-Adresse aus Einstellungen, Netzwerk, Netzwerkstatus. Eine feste Adresse (DHCP-Reservierung) ist am besten.",
+        "es": "Dirección IP indicada en Ajustes, Red, Estado de la red. Es preferible una dirección fija (reserva DHCP)."
+      }
+    },
+    {
+      "key": "player_key_2",
+      "type": "secret",
+      "label": {
+        "en": "Player 2 key (UHD models)",
+        "fr": "Clé du lecteur 2 (modèles UHD)",
+        "de": "Schlüssel von Player 2 (UHD-Modelle)",
+        "es": "Clave del reproductor 2 (modelos UHD)"
+      },
+      "required": false,
+      "description": {
+        "en": "Optional. The DP-UB models refuse the keys without it: 32 hexadecimal characters.",
+        "fr": "Facultative. Les modèles DP-UB refusent les touches sans elle : 32 caractères hexadécimaux.",
+        "de": "Optional. Die DP-UB-Modelle lehnen die Tasten ohne ihn ab: 32 Hexadezimalzeichen.",
+        "es": "Opcional. Los modelos DP-UB rechazan las teclas sin ella: 32 caracteres hexadecimales."
+      }
+    },
+    {
+      "key": "host_3",
+      "type": "string",
+      "label": {
+        "en": "Player 3 address",
+        "fr": "Adresse du lecteur 3",
+        "de": "Adresse von Player 3",
+        "es": "Dirección del reproductor 3"
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.60",
+        "fr": "ex. 192.168.1.60",
+        "de": "z. B. 192.168.1.60",
+        "es": "p. ej. 192.168.1.60"
+      },
+      "required": false,
+      "default": "",
+      "description": {
+        "en": "IP address shown in Setup, Network, Network Status. A fixed address (DHCP reservation) is best.",
+        "fr": "Adresse IP affichée dans Réglages, Réseau, État du réseau. Une adresse fixe (réservation DHCP) est préférable.",
+        "de": "IP-Adresse aus Einstellungen, Netzwerk, Netzwerkstatus. Eine feste Adresse (DHCP-Reservierung) ist am besten.",
+        "es": "Dirección IP indicada en Ajustes, Red, Estado de la red. Es preferible una dirección fija (reserva DHCP)."
+      }
+    },
+    {
+      "key": "player_key_3",
+      "type": "secret",
+      "label": {
+        "en": "Player 3 key (UHD models)",
+        "fr": "Clé du lecteur 3 (modèles UHD)",
+        "de": "Schlüssel von Player 3 (UHD-Modelle)",
+        "es": "Clave del reproductor 3 (modelos UHD)"
+      },
+      "required": false,
+      "description": {
+        "en": "Optional. The DP-UB models refuse the keys without it: 32 hexadecimal characters.",
+        "fr": "Facultative. Les modèles DP-UB refusent les touches sans elle : 32 caractères hexadécimaux.",
+        "de": "Optional. Die DP-UB-Modelle lehnen die Tasten ohne ihn ab: 32 Hexadezimalzeichen.",
+        "es": "Opcional. Los modelos DP-UB rechazan las teclas sin ella: 32 caracteres hexadecimales."
+      }
+    },
+    {
+      "key": "poll_seconds",
+      "type": "number",
+      "min": 2,
+      "max": 60,
+      "required": false,
+      "default": 5,
+      "label": {
+        "en": "Reading interval (seconds)",
+        "fr": "Intervalle de lecture (secondes)",
+        "de": "Abfrageintervall (Sekunden)",
+        "es": "Intervalo de lectura (segundos)"
+      },
+      "description": {
+        "en": "How often Gladys reads the players, from 2 to 60 seconds.",
+        "fr": "Fréquence à laquelle Gladys interroge les lecteurs, de 2 à 60 secondes.",
+        "de": "Wie oft Gladys die Player abfragt, von 2 bis 60 Sekunden.",
+        "es": "Frecuencia con la que Gladys consulta los reproductores, de 2 a 60 segundos."
+      }
+    },
+    {
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Of the features (fixed when the device is added) and of the texts sent by the integration.",
+        "fr": "Des fonctionnalités (figés à l'ajout de l'appareil) et des textes envoyés par l'intégration.",
+        "de": "Der Funktionen (beim Hinzufügen des Geräts festgelegt) und der Texte der Integration.",
+        "es": "De las funciones (fijados al añadir el dispositivo) y de los textos enviados por la integración."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the players",
+        "fr": "Tester les lecteurs",
+        "de": "Player testen",
+        "es": "Probar los reproductores"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "playback_started",
+      "label": {
+        "en": "Playback started",
+        "fr": "Lecture démarrée",
+        "de": "Wiedergabe gestartet",
+        "es": "Reproducción iniciada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The player starts playing a disc or a file (from a stop, the menu or standby).",
+        "fr": "Le lecteur se met à lire un disque ou un fichier (depuis l'arrêt, le menu ou la veille).",
+        "de": "Der Player beginnt eine Disc oder Datei abzuspielen (aus Stopp, Menü oder Standby).",
+        "es": "El reproductor empieza a reproducir un disco o un archivo (desde parada, menú o espera)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Panasonic player",
+            "fr": "Lecteur Panasonic",
+            "de": "Panasonic-Player",
+            "es": "Reproductor Panasonic"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "player",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Player name",
+            "fr": "Nom du lecteur",
+            "de": "Player-Name",
+            "es": "Nombre del reproductor"
+          }
+        }
+      ]
+    },
+    {
+      "key": "playback_stopped",
+      "label": {
+        "en": "Playback ended",
+        "fr": "Lecture terminée",
+        "de": "Wiedergabe beendet",
+        "es": "Reproducción terminada"
+      },
+      "description": {
+        "en": "The player leaves the playback: end of the disc, stop, tray opened, standby.",
+        "fr": "Le lecteur quitte la lecture : fin du disque, arrêt, tiroir ouvert, mise en veille.",
+        "de": "Der Player verlässt die Wiedergabe: Disc-Ende, Stopp, Lade geöffnet, Standby.",
+        "es": "El reproductor sale de la reproducción: fin del disco, parada, bandeja abierta, espera."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Panasonic player",
+            "fr": "Lecteur Panasonic",
+            "de": "Panasonic-Player",
+            "es": "Reproductor Panasonic"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "player",
+          "type": "string",
+          "label": {
+            "en": "Player name",
+            "fr": "Nom du lecteur",
+            "de": "Player-Name",
+            "es": "Nombre del reproductor"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "send_key",
+      "label": {
+        "en": "Press a remote key",
+        "fr": "Appuyer sur une touche",
+        "de": "Taste drücken",
+        "es": "Pulsar una tecla"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Sends a key of the Panasonic remote control to the player.",
+        "fr": "Envoie au lecteur une touche de la télécommande Panasonic.",
+        "de": "Sendet eine Taste der Panasonic-Fernbedienung an den Player.",
+        "es": "Envía al reproductor una tecla del mando a distancia Panasonic."
       },
       "timeout_seconds": 15,
       "fields": [
@@ -149,29 +358,351 @@
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Panasonic player",
+            "fr": "Lecteur Panasonic",
+            "de": "Panasonic-Player",
+            "es": "Reproductor Panasonic"
+          },
           "required": true
-        }
-      ],
-      "outputs": [
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "key",
+          "type": "select",
+          "required": true,
+          "label": {
+            "en": "Key",
+            "fr": "Touche",
+            "de": "Taste",
+            "es": "Tecla"
+          },
+          "options": [
+            {
+              "value": "power_on",
+              "label": {
+                "en": "Turn on",
+                "fr": "Allumer",
+                "de": "Einschalten",
+                "es": "Encender"
+              }
+            },
+            {
+              "value": "power_off",
+              "label": {
+                "en": "Standby",
+                "fr": "Mettre en veille",
+                "de": "Standby",
+                "es": "Poner en espera"
+              }
+            },
+            {
+              "value": "open_close",
+              "label": {
+                "en": "Open/close the tray",
+                "fr": "Ouvrir/fermer le tiroir",
+                "de": "Lade öffnen/schließen",
+                "es": "Abrir/cerrar la bandeja"
+              }
+            },
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture",
+                "de": "Abspielen",
+                "es": "Reproducir"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pause",
+                "es": "Pausa"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Stop",
+                "de": "Stopp",
+                "es": "Detener"
+              }
+            },
+            {
+              "value": "previous",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent",
+                "de": "Zurück",
+                "es": "Anterior"
+              }
+            },
+            {
+              "value": "next",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant",
+                "de": "Weiter",
+                "es": "Siguiente"
+              }
+            },
+            {
+              "value": "rewind",
+              "label": {
+                "en": "Rewind",
+                "fr": "Retour rapide",
+                "de": "Rücklauf",
+                "es": "Retroceso rápido"
+              }
+            },
+            {
+              "value": "forward",
+              "label": {
+                "en": "Fast forward",
+                "fr": "Avance rapide",
+                "de": "Vorlauf",
+                "es": "Avance rápido"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Up",
+                "fr": "Haut",
+                "de": "Hoch",
+                "es": "Arriba"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "en": "Down",
+                "fr": "Bas",
+                "de": "Runter",
+                "es": "Abajo"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "Gauche",
+                "de": "Links",
+                "es": "Izquierda"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "Droite",
+                "de": "Rechts",
+                "es": "Derecha"
+              }
+            },
+            {
+              "value": "enter",
+              "label": {
+                "en": "OK",
+                "fr": "OK",
+                "de": "OK",
+                "es": "OK"
+              }
+            },
+            {
+              "value": "return",
+              "label": {
+                "en": "Back",
+                "fr": "Retour",
+                "de": "Zurück-Taste",
+                "es": "Volver"
+              }
+            },
+            {
+              "value": "exit",
+              "label": {
+                "en": "Exit",
+                "fr": "Quitter",
+                "de": "Beenden",
+                "es": "Salir"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil",
+                "de": "Startseite",
+                "es": "Inicio"
+              }
+            },
+            {
+              "value": "top_menu",
+              "label": {
+                "en": "Top menu",
+                "fr": "Menu principal",
+                "de": "Hauptmenü",
+                "es": "Menú principal"
+              }
+            },
+            {
+              "value": "pop_up_menu",
+              "label": {
+                "en": "Pop-up menu",
+                "fr": "Menu contextuel",
+                "de": "Kontextmenü",
+                "es": "Menú contextual"
+              }
+            },
+            {
+              "value": "option",
+              "label": {
+                "en": "Option menu",
+                "fr": "Menu Option",
+                "de": "Optionsmenü",
+                "es": "Menú de opciones"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Status display",
+                "fr": "Affichage état",
+                "de": "Statusanzeige",
+                "es": "Mostrar estado"
+              }
+            },
+            {
+              "value": "audio",
+              "label": {
+                "en": "Audio track",
+                "fr": "Piste audio",
+                "de": "Tonspur",
+                "es": "Pista de audio"
+              }
+            },
+            {
+              "value": "subtitle",
+              "label": {
+                "en": "Subtitles",
+                "fr": "Sous-titres",
+                "de": "Untertitel",
+                "es": "Subtítulos"
+              }
+            },
+            {
+              "value": "setup",
+              "label": {
+                "en": "Setup",
+                "fr": "Réglages",
+                "de": "Einstellungen",
+                "es": "Ajustes"
+              }
+            },
+            {
+              "value": "red",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge",
+                "de": "Rot",
+                "es": "Rojo"
+              }
+            },
+            {
+              "value": "green",
+              "label": {
+                "en": "Green",
+                "fr": "Vert",
+                "de": "Grün",
+                "es": "Verde"
+              }
+            },
+            {
+              "value": "yellow",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune",
+                "de": "Gelb",
+                "es": "Amarillo"
+              }
+            },
+            {
+              "value": "blue",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu",
+                "de": "Blau",
+                "es": "Azul"
+              }
+            },
+            {
+              "value": "netflix",
+              "label": {
+                "en": "Netflix",
+                "fr": "Netflix",
+                "de": "Netflix",
+                "es": "Netflix"
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "remote",
+      "label": {
+        "en": "Panasonic Blu-ray",
+        "fr": "Panasonic Blu-ray",
+        "de": "Panasonic Blu-ray",
+        "es": "Panasonic Blu-ray"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Player status, position, and play/pause, stop, eject and power buttons.",
+        "fr": "État du lecteur, position, et boutons lecture/pause, stop, éjection et veille.",
+        "de": "Player-Status, Position sowie Tasten für Wiedergabe/Pause, Stopp, Auswerfen und Ein/Aus.",
+        "es": "Estado, posición y botones de reproducción/pausa, parada, expulsión y encendido."
+      },
+      "icon": "disc",
+      "action_timeout_seconds": 15,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Panasonic player",
+            "fr": "Lecteur Panasonic",
+            "de": "Panasonic-Player",
+            "es": "Reproductor Panasonic"
+          },
+          "required": true
+        },
+        {
+          "key": "hide_eject",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the eject button",
+            "fr": "Masquer le bouton d'éjection",
+            "de": "Auswerfen-Taste ausblenden",
+            "es": "Ocultar el botón de expulsión"
+          }
+        },
+        {
+          "key": "hide_power",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the power button",
+            "fr": "Masquer le bouton marche/veille",
+            "de": "Ein/Aus-Taste ausblenden",
+            "es": "Ocultar el botón de encendido"
+          }
+        }
+      ]
     }
   ]
 }
